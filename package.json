@@ -1,0 +1,28 @@
+{
+  "name": "markdown-preview-find",
+  "displayName": "Markdown Preview Find",
+  "description": "Adds an in-preview Find widget (Cmd/Ctrl+F) to the built-in Markdown preview in VS Code / Cursor.",
+  "version": "0.1.0",
+  "publisher": "celigo-internal",
+  "private": true,
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "preview",
+    "find",
+    "search"
+  ],
+  "contributes": {
+    "markdown.previewScripts": [
+      "./media/find.js"
+    ],
+    "markdown.previewStyles": [
+      "./media/find.css"
+    ]
+  }
+}
