@@ -1,10 +1,16 @@
 # Markdown Preview Find
 
-A minimal VS Code / Cursor extension that adds an in-preview **Find** widget to
-the built-in Markdown preview. Press `Cmd+F` (macOS) or `Ctrl+F` (Win/Linux)
-while the Markdown preview is focused to open the widget.
+A minimal VS Code / Cursor extension that adds two niceties to the built-in
+Markdown preview:
+
+1. An in-preview **Find** widget (`Cmd/Ctrl+F`).
+2. An **Add to Chat** pill that appears when you select text in the preview and
+   sends that selection to Cursor's Chat (with the matching range selected in
+   the source `.md` file).
 
 ## Features
+
+### Find in preview
 
 - `Cmd/Ctrl + F` opens an in-preview find bar
 - `Enter` / `Shift+Enter` jumps to next / previous match
@@ -16,10 +22,24 @@ while the Markdown preview is focused to open the widget.
   - `.*` — regular expression (`Alt+R`)
 - Current match is scrolled into view and outlined
 
-The widget is implemented purely via the
+### Add selection to Chat
+
+- Select any text in the rendered preview — a small **Add to Chat** pill
+  appears just above the selection, styled to match Cursor's editor selection
+  toolbar.
+- Click it to:
+  1. Locate the selection in the source `.md` file.
+  2. Select that range in the source editor (revealing it in view).
+  3. Trigger Cursor's Add-to-Chat. The extension first probes for a known
+     Cursor/VS Code chat command at runtime; if none is exposed, it falls back
+     to focusing the composer and pasting the selection (the OS clipboard is
+     preserved).
+
+The find/selection UI is implemented via the
 [`markdown.previewScripts`](https://code.visualstudio.com/api/extension-guides/markdown-extension#extending-the-markdown-preview)
-and `markdown.previewStyles` contribution points, so there is no activation
-code — the script is injected directly into the preview webview.
+and `markdown.previewStyles` contribution points. The Add-to-Chat command is
+implemented in `extension.js` and invoked from the preview via a `command:`
+URI.
 
 ## Install (local, unpublished)
 

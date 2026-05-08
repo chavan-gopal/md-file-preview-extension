@@ -84,3 +84,80 @@ mark.mpf-match.mpf-current {
   background: var(--vscode-editor-findMatchBackground, #515c6a);
   outline: 1px solid var(--vscode-editor-findMatchBorder, #f38518);
 }
+
+/* ---------------------------------------------------------------------------
+ * Add-to-Chat selection pill
+ * Mirrors Cursor's editor selection toolbar look-and-feel via VS Code theme
+ * tokens so it adapts to light/dark/high-contrast themes automatically.
+ * ------------------------------------------------------------------------- */
+
+.mpf-chat-pill {
+  position: fixed;
+  z-index: 999998;
+  display: none;
+  padding: 0;
+  margin: 0;
+  pointer-events: auto;
+  font-family: var(--vscode-font-family, sans-serif);
+  font-size: 12px;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  background: var(--vscode-editorWidget-background, #252526);
+  color: var(--vscode-editorWidget-foreground, #cccccc);
+  border: 1px solid var(--vscode-editorWidget-border, #454545);
+  border-radius: 6px;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.2),
+    0 4px 12px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 80ms ease-out, transform 80ms ease-out;
+}
+
+.mpf-chat-pill.mpf-chat-pill-visible {
+  display: block;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.mpf-chat-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+}
+
+.mpf-chat-pill-btn:hover {
+  background: var(--vscode-toolbar-hoverBackground, rgba(255, 255, 255, 0.08));
+}
+
+.mpf-chat-pill-btn:active {
+  background: var(--vscode-toolbar-activeBackground, rgba(255, 255, 255, 0.14));
+}
+
+.mpf-chat-pill-btn:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, #007fd4);
+  outline-offset: -1px;
+}
+
+.mpf-chat-pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--vscode-button-background, #0e639c);
+}
+
+.mpf-chat-pill-label {
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}

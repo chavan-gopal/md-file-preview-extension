@@ -1,13 +1,14 @@
 {
   "name": "markdown-preview-find",
   "displayName": "Markdown Preview Find",
-  "description": "Adds an in-preview Find widget (Cmd/Ctrl+F) to the built-in Markdown preview in VS Code / Cursor.",
-  "version": "0.1.0",
+  "description": "Adds an in-preview Find widget (Cmd/Ctrl+F) and an 'Add to Chat' selection action to the built-in Markdown preview in VS Code / Cursor.",
+  "version": "0.2.0",
   "publisher": "celigo-internal",
   "private": true,
   "engines": {
     "vscode": "^1.70.0"
   },
+  "main": "./extension.js",
   "categories": [
     "Other"
   ],
@@ -15,9 +16,22 @@
     "markdown",
     "preview",
     "find",
-    "search"
+    "search",
+    "chat",
+    "cursor"
+  ],
+  "activationEvents": [
+    "onCommand:markdownPreviewFind.addSelectionToChat",
+    "onLanguage:markdown"
   ],
   "contributes": {
+    "commands": [
+      {
+        "command": "markdownPreviewFind.addSelectionToChat",
+        "title": "Markdown Preview: Add Selection to Chat",
+        "category": "Markdown Preview"
+      }
+    ],
     "markdown.previewScripts": [
       "./media/find.js"
     ],

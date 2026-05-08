@@ -301,4 +301,221 @@
   if (document.readyState !== 'loading' && !widget) {
     buildWidget();
   }
+
+  // ---------------------------------------------------------------------------
+  // Add-to-Chat selection pill
+  // ---------------------------------------------------------------------------
+
+  let chatPill;
+  let chatPillButton;
+  let chatPillHideTimer = null;
+  const PILL_OFFSET_Y = 8;
+  const PILL_MIN_SELECTION_LENGTH = 1;
+
+  function buildChatPill() {
+    chatPill = document.createElement('div');
+    chatPill.className = 'mpf-chat-pill';
+    chatPill.setAttribute('role', 'toolbar');
+    chatPill.setAttribute('aria-label', 'Selection actions');
+    chatPill.innerHTML = [
+      '<button type="button" class="mpf-chat-pill-btn" title="Add selection to Chat (sends to Cursor)">',
+      '  <span class="mpf-chat-pill-icon" aria-hidden="true">',
+      '    <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor">',
+      '      <path d="M3 2h10a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6.4l-2.7 2.6A.6.6 0 0 1 2.7 14V3a1 1 0 0 1 1-1z"/>',
+      '      <path fill="var(--vscode-editorWidget-background, #252526)" d="M8 5.2v3.6M6.2 7h3.6" stroke="var(--vscode-editorWidget-background, #252526)" stroke-width="1.2" stroke-linecap="round"/>',
+      '    </svg>',
+      '  </span>',
+      '  <span class="mpf-chat-pill-label">Add to Chat</span>',
+      '</button>',
+    ].join('');
+
+    document.body.appendChild(chatPill);
+
+    chatPillButton = chatPill.querySelector('.mpf-chat-pill-btn');
+    chatPillButton.addEventListener('mousedown', (e) => {
+      // Don't lose the selection when interacting with the pill.
+      e.preventDefault();
+    });
+    chatPillButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      sendSelectionToChat();
+    });
+  }
+
+  function ensureChatPill() {
+    if (!chatPill) buildChatPill();
+    return chatPill;
+  }
+
+  function getSelectionDetails() {
+    const sel = window.getSelection && window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+
+    const text = sel.toString();
+    if (!text || text.trim().length < PILL_MIN_SELECTION_LENGTH) return null;
+
+    const range = sel.getRangeAt(0);
+
+    if (
+      widget &&
+      widget.contains(range.startContainer) &&
+      widget.contains(range.endContainer)
+    ) {
+      return null;
+    }
+    if (
+      chatPill &&
+      chatPill.contains(range.startContainer) &&
+      chatPill.contains(range.endContainer)
+    ) {
+      return null;
+    }
+
+    let rect = range.getBoundingClientRect();
+    if ((!rect || (rect.width === 0 && rect.height === 0))) {
+      const rects = range.getClientRects();
+      if (rects && rects.length > 0) rect = rects[0];
+    }
+    if (!rect) return null;
+
+    return { text, range, rect };
+  }
+
+  function buildContextSnippet(range, side) {
+    try {
+      const root = document.body;
+      const probe = document.createRange();
+      if (side === 'before') {
+        probe.setStart(root, 0);
+        probe.setEnd(range.startContainer, range.startOffset);
+        const txt = probe.toString();
+        return txt.slice(-60);
+      } else {
+        probe.setStart(range.endContainer, range.endOffset);
+        probe.setEnd(root, root.childNodes.length);
+        const txt = probe.toString();
+        return txt.slice(0, 60);
+      }
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function positionChatPill(rect) {
+    const pill = ensureChatPill();
+    pill.style.visibility = 'hidden';
+    pill.classList.add('mpf-chat-pill-visible');
+
+    const pillRect = pill.getBoundingClientRect();
+    const viewportW = document.documentElement.clientWidth;
+    const viewportH = document.documentElement.clientHeight;
+
+    let top = rect.top - pillRect.height - PILL_OFFSET_Y;
+    if (top < 4) {
+      top = rect.bottom + PILL_OFFSET_Y;
+    }
+    if (top + pillRect.height > viewportH - 4) {
+      top = Math.max(4, viewportH - pillRect.height - 4);
+    }
+
+    let left = rect.left + rect.width / 2 - pillRect.width / 2;
+    left = Math.max(4, Math.min(left, viewportW - pillRect.width - 4));
+
+    pill.style.top = top + 'px';
+    pill.style.left = left + 'px';
+    pill.style.visibility = '';
+  }
+
+  function showChatPill() {
+    if (chatPillHideTimer) {
+      clearTimeout(chatPillHideTimer);
+      chatPillHideTimer = null;
+    }
+    const details = getSelectionDetails();
+    if (!details) {
+      hideChatPill();
+      return;
+    }
+    positionChatPill(details.rect);
+  }
+
+  function hideChatPill() {
+    if (!chatPill) return;
+    chatPill.classList.remove('mpf-chat-pill-visible');
+  }
+
+  function scheduleSelectionUpdate() {
+    if (chatPillHideTimer) clearTimeout(chatPillHideTimer);
+    chatPillHideTimer = setTimeout(() => {
+      chatPillHideTimer = null;
+      showChatPill();
+    }, 60);
+  }
+
+  function getSourceHint() {
+    try {
+      const meta =
+        document.querySelector('meta[name="markdown-preview-source"]') ||
+        document.querySelector('meta[name="vscode-markdown-source"]');
+      if (meta && meta.getAttribute('content')) {
+        return meta.getAttribute('content');
+      }
+      const root =
+        document.querySelector('[data-source]') ||
+        document.querySelector('[data-resource]') ||
+        document.body;
+      if (root) {
+        const v =
+          root.getAttribute('data-source') ||
+          root.getAttribute('data-resource');
+        if (v) return v;
+      }
+    } catch (e) {
+      // ignore
+    }
+    return '';
+  }
+
+  function sendSelectionToChat() {
+    const details = getSelectionDetails();
+    if (!details) return;
+
+    const payload = {
+      text: details.text,
+      before: buildContextSnippet(details.range, 'before'),
+      after: buildContextSnippet(details.range, 'after'),
+      source: getSourceHint(),
+    };
+
+    const encoded = encodeURIComponent(JSON.stringify(payload));
+    const href =
+      'command:markdownPreviewFind.addSelectionToChat?' + encoded;
+
+    const link = document.createElement('a');
+    link.href = href;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    try {
+      link.click();
+    } finally {
+      link.remove();
+    }
+
+    hideChatPill();
+  }
+
+  document.addEventListener('selectionchange', scheduleSelectionUpdate);
+  document.addEventListener('mouseup', scheduleSelectionUpdate);
+  document.addEventListener('keyup', (e) => {
+    if (e.shiftKey || e.key === 'Shift') {
+      scheduleSelectionUpdate();
+    }
+  });
+  window.addEventListener('scroll', hideChatPill, true);
+  window.addEventListener('resize', hideChatPill);
+  document.addEventListener('mousedown', (e) => {
+    if (chatPill && chatPill.contains(e.target)) return;
+    hideChatPill();
+  });
 })();
